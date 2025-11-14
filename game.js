@@ -485,27 +485,104 @@ const game = {
             ctx.stroke();
         });
 
-        // Draw aiming line and cue stick when dragging
-        if (this.isDragging && !this.anyBallMoving()) {
-            const dx = this.dragStartX - this.mouseX;
-            const dy = this.dragStartY - this.mouseY;
+        // Draw aiming guide (always visible when not moving)
+        if (!this.anyBallMoving() && !this.gameOver) {
+            const dx = this.isDragging ? (this.dragStartX - this.mouseX) : (this.cueBall.x - this.mouseX);
+            const dy = this.isDragging ? (this.dragStartY - this.mouseY) : (this.cueBall.y - this.mouseY);
             const angle = Math.atan2(dy, dx);
-            const aimLength = 100;
 
-            // Draw aiming line
-            ctx.strokeStyle = 'rgba(255, 255, 255, 0.4)';
-            ctx.lineWidth = 2;
-            ctx.setLineDash([5, 5]);
+            // Extended sight line with trajectory prediction
+            const maxLength = 1000;
+            let aimX = this.cueBall.x + Math.cos(angle) * maxLength;
+            let aimY = this.cueBall.y + Math.sin(angle) * maxLength;
+
+            // Find first ball in path
+            let closestBall = null;
+            let closestDist = Infinity;
+
+            for (let ball of this.balls) {
+                if (!ball.active || ball.number === 0) continue;
+
+                // Calculate distance from ball to aim line
+                const dx = ball.x - this.cueBall.x;
+                const dy = ball.y - this.cueBall.y;
+                const dot = dx * Math.cos(angle) + dy * Math.sin(angle);
+
+                if (dot > 0) {
+                    const projX = this.cueBall.x + Math.cos(angle) * dot;
+                    const projY = this.cueBall.y + Math.sin(angle) * dot;
+                    const distToLine = Math.sqrt((ball.x - projX) ** 2 + (ball.y - projY) ** 2);
+
+                    if (distToLine < BALL_RADIUS * 2 && dot < closestDist) {
+                        closestDist = dot;
+                        closestBall = ball;
+                    }
+                }
+            }
+
+            // Draw main sight line
+            const sightLength = closestBall ? closestDist - BALL_RADIUS * 2 : 400;
+            ctx.strokeStyle = this.isDragging ? 'rgba(255, 255, 100, 0.8)' : 'rgba(255, 255, 255, 0.5)';
+            ctx.lineWidth = 3;
+            ctx.setLineDash([10, 5]);
             ctx.beginPath();
             ctx.moveTo(this.cueBall.x, this.cueBall.y);
             ctx.lineTo(
-                this.cueBall.x + Math.cos(angle) * aimLength,
-                this.cueBall.y + Math.sin(angle) * aimLength
+                this.cueBall.x + Math.cos(angle) * sightLength,
+                this.cueBall.y + Math.sin(angle) * sightLength
             );
             ctx.stroke();
             ctx.setLineDash([]);
 
-            // Draw cue stick
+            // Draw aim point dot
+            const dotX = this.cueBall.x + Math.cos(angle) * Math.min(sightLength, 400);
+            const dotY = this.cueBall.y + Math.sin(angle) * Math.min(sightLength, 400);
+            ctx.fillStyle = this.isDragging ? 'rgba(255, 255, 100, 0.8)' : 'rgba(255, 255, 255, 0.6)';
+            ctx.beginPath();
+            ctx.arc(dotX, dotY, 4, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Draw ghost ball at contact point if a ball is in range
+            if (closestBall) {
+                const contactDist = closestDist - BALL_RADIUS * 2;
+                const ghostX = this.cueBall.x + Math.cos(angle) * contactDist;
+                const ghostY = this.cueBall.y + Math.sin(angle) * contactDist;
+
+                // Ghost ball outline
+                ctx.strokeStyle = closestBall.number === this.targetBall ?
+                    'rgba(50, 255, 50, 0.8)' : 'rgba(255, 255, 255, 0.5)';
+                ctx.lineWidth = 2;
+                ctx.setLineDash([5, 3]);
+                ctx.beginPath();
+                ctx.arc(ghostX, ghostY, BALL_RADIUS, 0, Math.PI * 2);
+                ctx.stroke();
+                ctx.setLineDash([]);
+
+                // Fill ghost ball
+                ctx.fillStyle = closestBall.number === this.targetBall ?
+                    'rgba(50, 255, 50, 0.2)' : 'rgba(255, 255, 255, 0.15)';
+                ctx.beginPath();
+                ctx.arc(ghostX, ghostY, BALL_RADIUS, 0, Math.PI * 2);
+                ctx.fill();
+
+                // Draw arrow to target ball
+                ctx.strokeStyle = closestBall.number === this.targetBall ?
+                    'rgba(50, 255, 50, 0.6)' : 'rgba(255, 100, 100, 0.6)';
+                ctx.lineWidth = 2;
+                ctx.setLineDash([5, 3]);
+                ctx.beginPath();
+                ctx.moveTo(ghostX, ghostY);
+                ctx.lineTo(closestBall.x, closestBall.y);
+                ctx.stroke();
+                ctx.setLineDash([]);
+            }
+        }
+
+        // Draw cue stick when dragging
+        if (this.isDragging && !this.anyBallMoving()) {
+            const dx = this.dragStartX - this.mouseX;
+            const dy = this.dragStartY - this.mouseY;
+            const angle = Math.atan2(dy, dx);
             const cueDistance = 40 + this.power * 3;
             const cueLength = 200;
 
