@@ -3,143 +3,176 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>9-Ball Pool Game</title>
+    <title>9-Ball Pool</title>
     <style>
-        * {
-            margin: 0;
-            padding: 0;
-            box-sizing: border-box;
-        }
+        *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
 
         body {
-            font-family: 'Arial', sans-serif;
-            background: linear-gradient(135deg, #1e3c72 0%, #2a5298 100%);
-            display: flex;
-            justify-content: center;
-            align-items: center;
-            min-height: 100vh;
-            color: white;
-        }
-
-        #gameContainer {
+            background: radial-gradient(ellipse at center, #1a0e05 0%, #0a0604 100%);
             display: flex;
             flex-direction: column;
             align-items: center;
-            gap: 20px;
-            padding: 20px;
+            justify-content: center;
+            min-height: 100vh;
+            font-family: 'Georgia', serif;
+            color: #d4af7a;
+            user-select: none;
+        }
+
+        h1 {
+            font-size: 2rem;
+            letter-spacing: 4px;
+            text-transform: uppercase;
+            margin-bottom: 14px;
+            color: #f0d090;
+            text-shadow: 0 2px 12px rgba(240,180,60,0.4);
+        }
+
+        #canvasWrap {
+            position: relative;
+            border-radius: 14px;
+            box-shadow: 0 0 60px rgba(0,0,0,0.9), 0 0 120px rgba(0,0,0,0.5);
         }
 
         #gameCanvas {
-            border: 8px solid #8B4513;
-            border-radius: 10px;
-            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.5);
-            background: #0a5f0a;
+            display: block;
+            border-radius: 12px;
             cursor: crosshair;
         }
 
-        #ui {
+        #hud {
             display: flex;
-            gap: 30px;
             align-items: center;
-            background: rgba(0, 0, 0, 0.5);
-            padding: 15px 30px;
+            gap: 28px;
+            margin-top: 14px;
+            background: rgba(20,10,2,0.85);
+            border: 1px solid rgba(180,130,50,0.3);
             border-radius: 10px;
-            box-shadow: 0 5px 20px rgba(0, 0, 0, 0.3);
+            padding: 12px 28px;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.5);
         }
 
-        .info-panel {
+        .hud-group {
             display: flex;
             flex-direction: column;
-            gap: 5px;
+            align-items: center;
+            gap: 3px;
         }
 
-        .info-label {
-            font-size: 12px;
-            opacity: 0.8;
+        .hud-label {
+            font-size: 10px;
+            letter-spacing: 2px;
             text-transform: uppercase;
+            color: #a07840;
         }
 
-        .info-value {
-            font-size: 24px;
+        .hud-value {
+            font-size: 26px;
             font-weight: bold;
+            color: #f0d090;
+            min-width: 32px;
+            text-align: center;
+        }
+
+        .hud-sep {
+            width: 1px;
+            height: 40px;
+            background: rgba(180,130,50,0.25);
+        }
+
+        #powerWrap {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 4px;
         }
 
         #powerBar {
-            width: 200px;
-            height: 20px;
-            background: rgba(255, 255, 255, 0.2);
-            border-radius: 10px;
+            width: 180px;
+            height: 12px;
+            background: rgba(255,255,255,0.08);
+            border-radius: 6px;
             overflow: hidden;
-            position: relative;
+            border: 1px solid rgba(180,130,50,0.2);
         }
 
         #powerFill {
             height: 100%;
-            background: linear-gradient(90deg, #4CAF50, #FFC107, #F44336);
             width: 0%;
-            transition: width 0.1s;
+            background: linear-gradient(90deg, #4caf50 0%, #ffc107 60%, #f44336 100%);
+            border-radius: 6px;
+            transition: width 0.04s linear;
         }
 
-        #message {
-            font-size: 18px;
+        #msgBar {
+            min-width: 260px;
             text-align: center;
-            min-height: 30px;
-            padding: 10px;
-            background: rgba(0, 0, 0, 0.5);
-            border-radius: 5px;
-            min-width: 300px;
+            font-size: 13px;
+            color: #c8a060;
+            letter-spacing: 0.5px;
         }
 
-        .button {
-            padding: 10px 20px;
-            background: #4CAF50;
-            border: none;
-            border-radius: 5px;
-            color: white;
-            font-size: 16px;
+        #btnRow {
+            display: flex;
+            gap: 10px;
+        }
+
+        .btn {
+            padding: 8px 18px;
+            background: linear-gradient(135deg, #8B6914, #5a4008);
+            border: 1px solid #a07830;
+            border-radius: 6px;
+            color: #f0d090;
+            font-size: 13px;
+            letter-spacing: 1px;
             cursor: pointer;
-            transition: background 0.3s;
+            transition: all 0.15s;
         }
 
-        .button:hover {
-            background: #45a049;
+        .btn:hover {
+            background: linear-gradient(135deg, #a07820, #6a5010);
+            box-shadow: 0 2px 10px rgba(180,130,40,0.3);
         }
 
-        .button:active {
-            transform: scale(0.95);
-        }
+        .btn:active { transform: scale(0.96); }
 
-        #title {
-            font-size: 36px;
-            font-weight: bold;
-            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.5);
-            margin-bottom: 10px;
+        #hint {
+            margin-top: 10px;
+            font-size: 11px;
+            color: rgba(180,130,50,0.55);
+            letter-spacing: 1px;
         }
     </style>
 </head>
 <body>
-    <div id="gameContainer">
-        <div id="title">🎱 9-Ball Pool</div>
-        <canvas id="gameCanvas" width="1000" height="600"></canvas>
-        <div id="ui">
-            <div class="info-panel">
-                <div class="info-label">Player</div>
-                <div class="info-value" id="currentPlayer">1</div>
-            </div>
-            <div class="info-panel">
-                <div class="info-label">Target Ball</div>
-                <div class="info-value" id="targetBall">1</div>
-            </div>
-            <div class="info-panel">
-                <div class="info-label">Power</div>
-                <div id="powerBar">
-                    <div id="powerFill"></div>
-                </div>
-            </div>
-            <button class="button" id="resetBtn">New Game</button>
-        </div>
-        <div id="message">Aim with mouse, hold and drag to set power, release to shoot!</div>
+    <h1>&#127354; 9-Ball Pool</h1>
+    <div id="canvasWrap">
+        <canvas id="gameCanvas" width="1000" height="580"></canvas>
     </div>
+    <div id="hud">
+        <div class="hud-group">
+            <div class="hud-label">Player</div>
+            <div class="hud-value" id="playerVal">1</div>
+        </div>
+        <div class="hud-sep"></div>
+        <div class="hud-group">
+            <div class="hud-label">Target</div>
+            <div class="hud-value" id="targetVal">1</div>
+        </div>
+        <div class="hud-sep"></div>
+        <div id="powerWrap" class="hud-group">
+            <div class="hud-label">Power</div>
+            <div id="powerBar"><div id="powerFill"></div></div>
+        </div>
+        <div class="hud-sep"></div>
+        <div id="msgBar">Aim with mouse &bull; Hold &amp; drag to set power &bull; Release to shoot</div>
+        <div class="hud-sep"></div>
+        <div id="btnRow">
+            <button class="btn" id="newBtn">New Game</button>
+            <button class="btn" id="soundBtn">&#128266; Sound On</button>
+        </div>
+    </div>
+    <div id="hint">Aim &rarr; hold click &rarr; drag back to charge &rarr; release to shoot</div>
 
     <script src="game.js"></script>
 </body>
